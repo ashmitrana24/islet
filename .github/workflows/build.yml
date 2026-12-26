@@ -1,0 +1,39 @@
+name: Build
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    permissions:
+      contents: write # to attach files to a release
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Test
+        run: dotnet run --project tests/Islet.Tests -c Release
+      - name: Publish
+        run: dotnet publish src/Islet -c Release -r win-x64 --self-contained -o dist/app
+      - name: Installer
+        shell: pwsh
+        run: |
+          choco install nsis -y --no-progress
+          $version = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version
+          & "${env:ProgramFiles(x86)}\NSIS\makensis.exe" "-DVERSION=$version" "-DAPP=$pwd\dist\app" installer\islet.nsi
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Islet-Setup
+          path: dist/Islet-Setup.exe
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create $env:GITHUB_REF_NAME dist/Islet-Setup.exe --title "Islet $env:GITHUB_REF_NAME" --generate-notes
