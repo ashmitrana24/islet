@@ -27,6 +27,22 @@ jobs:
           $version = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version
           & "${env:ProgramFiles(x86)}\NSIS\makensis.exe" "-DVERSION=$version" "-DAPP=$pwd\dist\app" installer\islet.nsi
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Install it and run it
+        shell: pwsh
+        run: |
+          Start-Process dist\Islet-Setup.exe -ArgumentList /S -Wait
+          $exe = "$env:LOCALAPPDATA\Programs\Islet\Islet.exe"
+          Start-Process $exe
+          Start-Sleep 15
+          & $exe --timer 1
+          & $exe --notify "Hello" "From the build"
+          & $exe --toggle
+          Start-Sleep 8
+          Get-Content "$env:LOCALAPPDATA\Islet\log.txt" -ErrorAction SilentlyContinue
+          if (-not (Get-Process Islet -ErrorAction SilentlyContinue)) { throw "Islet is not running" }
+          & $exe --quit
+          Start-Sleep 4
+          if (Get-Process Islet -ErrorAction SilentlyContinue) { throw "Islet did not quit" }
       - uses: actions/upload-artifact@v4
         with:
           name: Islet-Setup

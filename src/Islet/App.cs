@@ -139,8 +139,22 @@ internal sealed class App : Application
         _watch.FullscreenChanged += UpdateSuppressed;
         _watch.PrivacyChanged += () => _island.SetPrivacy(_watch.MicInUse, _watch.CameraInUse);
         int ticks = 0;
-        _watch.Ticked += () => { CloseStrayMenu(); _island.WatchEdge(); if (++ticks % 10 == 0) _island.KeepOnTop(); };
+        _watch.Ticked += () => { CloseStrayMenu(); _island.WatchEdge(); if (++ticks % 10 == 0) { _island.KeepOnTop(); Tidy(); } };
         _watch.Start();
+    }
+
+    private long _tidied = GC.GetTotalMemory(false);
+
+    /// <summary>
+    /// Left alone, .NET lets tens of megabytes of finished animation frames pile up before clearing them,
+    /// which is too much for something this small that runs all day. A quick sweep every few megabytes
+    /// takes about a millisecond and keeps the footprint flat.
+    /// </summary>
+    private void Tidy()
+    {
+        if (GC.GetTotalMemory(false) - _tidied < 3_000_000) return;
+        GC.Collect(1, GCCollectionMode.Forced);
+        _tidied = GC.GetTotalMemory(false);
     }
 
     private async void ApplyNotifications()

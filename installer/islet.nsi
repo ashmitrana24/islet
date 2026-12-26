@@ -1,4 +1,4 @@
-; Per-user installer. Build with:  makensis -DVERSION=0.2.0 -DAPP=<folder with Islet.exe> installer\islet.nsi
+; Per-user installer. Build with:  makensis -DVERSION=0.2.1 -DAPP=<folder with Islet.exe> installer\islet.nsi
 Unicode true
 !include "MUI2.nsh"
 !ifndef VERSION
